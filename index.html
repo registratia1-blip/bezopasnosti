@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Кибер-Квест: Адаптивный</title>
+    <style>
+        :root { --zoom: 24; }
+        * { box-sizing: border-box; }
+
+        body, html { 
+            margin: 0; padding: 0; 
+            width: 100%; height: 100%; 
+            font-family: 'Verdana', sans-serif; 
+            background-color: #ffffff; /* Белый фон, чтобы сливался с сайтом */
+            font-size: calc(var(--zoom) * 1px); 
+        }
+
+        /* Настройка шрифта — компактная */
+        #settings-panel {
+            background: #f0f4f8;
+            padding: 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            font-size: 16px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        #main-container {
+            width: 100%;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .card {
+            width: 100%;
+            max-width: 900px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        h1 { font-size: 1.3em; color: #003366; text-align: center; margin: 5px 0; line-height: 1.2; }
+        
+        /* Кнопки ответов */
+        .btn {
+            width: 100%;
+            font-weight: bold;
+            cursor: pointer;
+            border: 3px solid #0056b3;
+            border-radius: 12px;
+            background: #e7f1ff;
+            color: #003d80;
+            font-size: 1em;
+            /* Паддинг уменьшается при росте шрифта, чтобы кнопка не была огромной */
+            padding: calc(35px - (var(--zoom) * 0.7px));
+            text-align: center;
+            transition: 0.2s;
+        }
+        .btn:hover { background: #0056b3; color: #fff; }
+
+        /* Стили для блока объяснения (вместо модалки) */
+        #feedback-screen {
+            display: none;
+            width: 100%;
+            text-align: left;
+        }
+
+        .lesson-box {
+            background: #f9f9f9;
+            border-left: 10px solid #0056b3;
+            padding: 20px;
+            margin: 15px 0;
+            font-size: 1.1em;
+            line-height: 1.4;
+        }
+
+        .status-tag {
+            font-size: 1.5em;
+            font-weight: bold;
+            text-align: center;
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        .next-btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 20px;
+            font-size: 1.1em;
+            width: 100%;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .retry-btn { background: #f39c12; }
+
+        input[type=range] { width: 100px; }
+    </style>
+</head>
+<body>
+
+<div id="settings-panel">
+    <span>🔍 Текст:</span>
+    <input type="range" min="16" max="42" value="24" oninput="updateZoom(this.value)">
+</div>
+
+<div id="main-container">
+    <div id="start-screen" class="card">
+        <h1>🤖 Робо-Щит: Киберзащита</h1>
+        <p style="text-align:center;">Пройди 10 уровней и спаси данные!</p>
+        <button class="btn" style="background:#0056b3; color:#fff;" onclick="startGame()">НАЧАТЬ МИССИЮ</button>
+    </div>
+
+    <div id="quiz-screen" class="card" style="display: none;">
+        <div id="progress" style="font-size: 0.8em; color: #666; text-align: center;"></div>
+        <h1 id="question-text"></h1>
+        <div id="options"></div>
+    </div>
+
+    <div id="feedback-screen" class="card">
+        <span id="status-text" class="status-tag"></span>
+        <div class="lesson-box" id="lesson-text"></div>
+        <button id="action-btn" class="next-btn" onclick="handleAction()"></button>
+    </div>
+</div>
+
+<script>
+    function updateZoom(val) {
+        document.documentElement.style.setProperty('--zoom', val);
+    }
+
+    const questions = [
+        { q: "Какой пароль надежнее?", a: ["12345", "Маша2012", "P@ss_99!!"], correct: 2, lesson: "<strong>Правило:</strong> Надежный пароль содержит большие буквы, цифры и знаки. Его почти невозможно взломать." },
+        { q: "Письмо просит ввести пароль. Что делать?", a: ["Ввести", "Проверить ссылку", "Удалить"], correct: 1, lesson: "<strong>Важно:</strong> Это фишинг. Всегда проверяй адрес сайта в строке браузера!" },
+        { q: "Чужой просит твой адрес. Дашь?", a: ["Да", "Нет", "Спрошу маму"], correct: 1, lesson: "<strong>Секрет:</strong> Твой адрес — личная информация. Не говори его незнакомцам в интернете." },
+        { q: "Кто может видеть твои фото?", a: ["Все", "Только друзья", "Никто"], correct: 1, lesson: "<strong>Приватность:</strong> Настрой профиль так, чтобы фото видели только друзья." },
+        { q: "Wi-Fi в кафе безопасен?", a: ["Да", "Нет", "Иногда"], correct: 1, lesson: "<strong>Опасно:</strong> Пользуйся своим мобильным интернетом для входа в почту или банк." },
+        { q: "Зачем код из СМС?", a: ["Мешает", "Для защиты", "Не знаю"], correct: 1, lesson: "<strong>Защита:</strong> Это второй замок. Вор не зайдет в аккаунт без кода с твоего телефона." },
+        { q: "Файл от друга без слов. Откроешь?", a: ["Да", "Нет", "Удалю"], correct: 1, lesson: "<strong>Проверка:</strong> Аккаунты взламывают. Сначала позвони другу и спроси, он ли это прислал." },
+        { q: "Писать номер школы в сети?", a: ["Да", "Нет", "Только класс"], correct: 1, lesson: "<strong>Внимание:</strong> Не указывай школу. Это поможет посторонним выследить тебя." },
+        { q: "Обижают в чате. Что делать?", a: ["Ответить", "Заблокировать", "Молчать"], correct: 1, lesson: "<strong>Решение:</strong> Просто заблокируй хулигана. Это самый эффективный способ." },
+        { q: "Обновлять телефон нужно?", a: ["Да", "Нет", "Позже"], correct: 0, lesson: "<strong>Броня:</strong> Обновления закрывают дыры в защите от новых вирусов." }
+    ];
+
+    let currentStep = 0;
+    let isCorrect = false;
+
+    function startGame() {
+        document.getElementById('start-screen').style.display = 'none';
+        document.getElementById('quiz-screen').style.display = 'flex';
+        renderQuestion();
+    }
+
+    function renderQuestion() {
+        const qData = questions[currentStep];
+        document.getElementById('progress').innerText = `ВОПРОС ${currentStep + 1} ИЗ 10`;
+        document.getElementById('question-text').innerText = qData.q;
+        const optionsDiv = document.getElementById('options');
+        optionsDiv.innerHTML = "";
+        qData.a.forEach((text, i) => {
+            const btn = document.createElement('button');
+            btn.className = "btn";
+            btn.innerText = text;
+            btn.onclick = () => checkAnswer(i);
+            optionsDiv.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(choice) {
+        const qData = questions[currentStep];
+        isCorrect = (choice === qData.correct);
+        
+        document.getElementById('quiz-screen').style.display = 'none';
+        document.getElementById('feedback-screen').style.display = 'flex';
+        
+        const status = document.getElementById('status-text');
+        status.innerHTML = isCorrect ? "<span style='color:green'>✅ ВЕРНО!</span>" : "<span style='color:#f39c12'>🤔 ПОЧТИ!</span>";
+        document.getElementById('lesson-text').innerHTML = qData.lesson;
+        
+        const btn = document.getElementById('action-btn');
+        btn.innerText = isCorrect ? "ИДТИ ДАЛЬШЕ" : "ПОПРОБОВАТЬ СНОВА";
+        btn.className = isCorrect ? "next-btn" : "next-btn retry-btn";
+    }
+
+    function handleAction() {
+        document.getElementById('feedback-screen').style.display = 'none';
+        if (isCorrect) {
+            currentStep++;
+            if (currentStep >= questions.length) {
+                showWinScreen();
+            } else {
+                document.getElementById('quiz-screen').style.display = 'flex';
+                renderQuestion();
+            }
+        } else {
+            document.getElementById('quiz-screen').style.display = 'flex';
+        }
+    }
+
+    function showWinScreen() {
+        document.getElementById('main-container').innerHTML = `
+            <div class="card" style="text-align:center;">
+                <div style="font-size: 4em;">🏆</div>
+                <h1>МИССИЯ ВЫПОЛНЕНА!</h1>
+                <p>Ты настоящий защитник интернета!</p>
+                <button class="btn" onclick="location.reload()">ИГРАТЬ СНОВА</button>
+            </div>
+        `;
+    }
+</script>
+</body>
+</html>
